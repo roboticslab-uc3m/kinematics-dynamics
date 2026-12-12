@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Tue Oct 13 17:40:44 2026
+// Generated on: Sat Dec 12 18:24:54 2026
 
 
 #include "KdlSolver_ParamsParser.h"
@@ -606,7 +606,7 @@ std::string      KdlSolver_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'maxs': upper bound joint position limits\n");
     doc = doc + std::string("\n");
     doc = doc + std::string("Here are some examples of invocation command with yarpdev, with all params:\n");
-    doc = doc + " yarpdev --device KdlSolver --quiet false --kinematics <optional_value> --gravity \" (0.0 0.0 9.81) \" --ikPos st --ikVel pinv --epsPos 1e-5 --maxIterPos 1000 --epsVel 1e-5 --maxIterVel 150 --lambda 0.01 --weightsLMA \" (1.0 1.0 1.0 0.1 0.1 0.1) \" --weightsJS <optional_value> --weightsTS <optional_value> --invKinStrategy leastOverallAngularDisplacement --mins <optional_value> --maxs <optional_value>\n";
+    doc = doc + " yarpdev --device KdlSolver --quiet false --kinematics <optional_value> --gravity \" (0.0 0.0 -9.81) \" --ikPos st --ikVel pinv --epsPos 1e-5 --maxIterPos 1000 --epsVel 1e-5 --maxIterVel 150 --lambda 0.01 --weightsLMA \" (1.0 1.0 1.0 0.1 0.1 0.1) \" --weightsJS <optional_value> --weightsTS <optional_value> --invKinStrategy leastOverallAngularDisplacement --mins <optional_value> --maxs <optional_value>\n";
     doc = doc + std::string("Using only mandatory params:\n");
     doc = doc + " yarpdev --device KdlSolver\n";
     doc = doc + std::string("=============================================\n\n");    return doc;

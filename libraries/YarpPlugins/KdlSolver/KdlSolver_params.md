@@ -2,7 +2,7 @@
 |:-----:|:--------------:|:--------------:|:-----:|:-------------------------------:|:--------:|:-------------------------------------------------:|:-----------------:|
 |       | quiet          | bool           |       | false                           | no       | disable logging                                   |                   |
 |       | kinematics     | string         |       |                                 | no       | path to file with description of robot kinematics |                   |
-|       | gravity        | vector<double> | m/s^2 | (0.0 0.0 9.81)                  | no       | gravity vector                                    |                   |
+|       | gravity        | vector<double> | m/s^2 | (0.0 0.0 -9.81)                 | no       | gravity vector                                    |                   |
 |       | ikPos          | string         |       | st                              | no       | IK position solver algorithm                      | lma, nrjl, st, id |
 |       | ikVel          | string         |       | pinv                            | no       | IK velocity solver algorithm                      | pinv, wdls        |
 |       | epsPos         | double         | m     | 1e-5                            | no       | IK position solver precision                      |                   |

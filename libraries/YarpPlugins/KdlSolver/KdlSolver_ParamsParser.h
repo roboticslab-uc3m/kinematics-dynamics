@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Tue Oct 13 17:40:44 2026
+// Generated on: Sat Dec 12 18:24:54 2026
 
 
 #ifndef KDLSOLVER_PARAMSPARSER_H
@@ -27,7 +27,7 @@
 * |:----------:|:--------------:|:--------------:|:-----:|:-------------------------------:|:--------:|:-------------------------------------------------:|:-----------------:|
 * | -          | quiet          | bool           | -     | false                           | 0        | disable logging                                   | -                 |
 * | -          | kinematics     | string         | -     | -                               | 0        | path to file with description of robot kinematics | -                 |
-* | -          | gravity        | vector<double> | m/s^2 | (0.0 0.0 9.81)                  | 0        | gravity vector                                    | -                 |
+* | -          | gravity        | vector<double> | m/s^2 | (0.0 0.0 -9.81)                 | 0        | gravity vector                                    | -                 |
 * | -          | ikPos          | string         | -     | st                              | 0        | IK position solver algorithm                      | lma, nrjl, st, id |
 * | -          | ikVel          | string         | -     | pinv                            | 0        | IK velocity solver algorithm                      | pinv, wdls        |
 * | -          | epsPos         | double         | m     | 1e-5                            | 0        | IK position solver precision                      | -                 |
@@ -44,7 +44,7 @@
 *
 * The device can be launched by yarpdev using one of the following examples (with and without all optional parameters):
 * \code{.unparsed}
-* yarpdev --device KdlSolver --quiet false --kinematics <optional_value> --gravity \" (0.0 0.0 9.81) \" --ikPos st --ikVel pinv --epsPos 1e-5 --maxIterPos 1000 --epsVel 1e-5 --maxIterVel 150 --lambda 0.01 --weightsLMA \" (1.0 1.0 1.0 0.1 0.1 0.1) \" --weightsJS <optional_value> --weightsTS <optional_value> --invKinStrategy leastOverallAngularDisplacement --mins <optional_value> --maxs <optional_value>
+* yarpdev --device KdlSolver --quiet false --kinematics <optional_value> --gravity \" (0.0 0.0 -9.81) \" --ikPos st --ikVel pinv --epsPos 1e-5 --maxIterPos 1000 --epsVel 1e-5 --maxIterVel 150 --lambda 0.01 --weightsLMA \" (1.0 1.0 1.0 0.1 0.1 0.1) \" --weightsJS <optional_value> --weightsTS <optional_value> --invKinStrategy leastOverallAngularDisplacement --mins <optional_value> --maxs <optional_value>
 * \endcode
 *
 * \code{.unparsed}
@@ -74,7 +74,7 @@ public:
 
     const std::string m_quiet_defaultValue = {"false"};
     const std::string m_kinematics_defaultValue = {""};
-    const std::string m_gravity_defaultValue = {"(0.0 0.0 9.81)"};
+    const std::string m_gravity_defaultValue = {"(0.0 0.0 -9.81)"};
     const std::string m_ikPos_defaultValue = {"st"};
     const std::string m_ikVel_defaultValue = {"pinv"};
     const std::string m_epsPos_defaultValue = {"1e-5"};
