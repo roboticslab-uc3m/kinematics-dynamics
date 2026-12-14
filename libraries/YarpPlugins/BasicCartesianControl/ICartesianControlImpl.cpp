@@ -505,8 +505,6 @@ yarp::dev::ReturnValue BasicCartesianControl::forceControl(const std::vector<dou
 
 yarp::dev::ReturnValue BasicCartesianControl::stopControl()
 {
-    yCDebug(BCC) << "Stopping control";
-
     setCurrentMode(Mode::NONE);
 
     // first switch control so that manipulators don't fall due to e.g. gravity

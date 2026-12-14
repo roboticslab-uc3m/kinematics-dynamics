@@ -37,6 +37,7 @@ constexpr double epsilon = 1e-5;
 
 void BasicCartesianControl::setCurrentMode(Mode mode)
 {
+    yCDebug(BCC) << "Setting current mode to" << yarp::os::Vocab32::decode(static_cast<int>(mode));
     currentMode = mode;
     streamingCommand = Streaming::NOT_SET;
 }
