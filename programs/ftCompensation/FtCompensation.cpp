@@ -59,8 +59,6 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
 
     auto period = rf.check("period", yarp::os::Value(DEFAULT_PERIOD), "period [s]").asFloat64();
 
-    dryRun = rf.check("dryRun", "process sensor loops, but don't send motion command");
-
     linGain = rf.check("linGain", yarp::os::Value(DEFAULT_LIN_GAIN), "linear gain").asFloat64();
     rotGain = rf.check("rotGain", yarp::os::Value(DEFAULT_ROT_GAIN), "rotational gain").asFloat64();
 
@@ -73,7 +71,7 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
     forceDeadband = rf.check("forceDeadband", yarp::os::Value(DEFAULT_FORCE_DEADBAND), "force deadband [N]").asFloat64();
     torqueDeadband = rf.check("torqueDeadband", yarp::os::Value(DEFAULT_TORQUE_DEADBAND), "torque deadband [Nm]").asFloat64();
 
-    if (rf.check("linStiffness") || rf.check("rotStiffness") || rf.check("linDamping") || rf.check("rotDamping"))
+    if (rf.check("enableImpedance", "enable Cartesian impedance control"))
     {
         if (modeVocab != ICartesianControl::Streaming::WRENCH)
         {
@@ -87,20 +85,6 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
     {
         enableImpedance = false;
     }
-
-    yCInfo(FTC) << "Using linear gain:" << linGain;
-    yCInfo(FTC) << "Using rotational gain:" << rotGain;
-
-    if (enableImpedance)
-    {
-        yCInfo(FTC) << "Using linear stiffness [N/m]:" << linStiffness;
-        yCInfo(FTC) << "Using rotational stiffness [Nm/rad]:" << rotStiffness;
-        yCInfo(FTC) << "Using linear damping [Ns/m]:" << linDamping;
-        yCInfo(FTC) << "Using rotational damping [Nms/rad]:" << rotDamping;
-    }
-
-    yCInfo(FTC) << "Using force deadband [N]:" << forceDeadband;
-    yCInfo(FTC) << "Using torque deadband [Nm]:" << torqueDeadband;
 
     auto sensorFrameRPY = rf.check("sensorFrameRPY", yarp::os::Value::getNullValue(), "sensor frame RPY rotation regarding TCP frame [deg]");
 
@@ -131,79 +115,81 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
 
     // ----- sensor device -----
 
-    if (!rf.check("sensorName", "remote FT sensor name to connect to via MAS client"))
+    if (rf.check("SENSOR"))
     {
-        yCError(FTC) << "Missing parameter: sensorName";
-        return false;
-    }
+        auto sensorName = rf.find("sensorName").asString();
 
-    auto sensorName = rf.find("sensorName").asString();
+        if (sensorName.empty())
+        {
+            yCError(FTC) << "Missing or empty parameter: sensorName";
+            return false;
+        }
 
-    if (!rf.check("sensorRemote", "remote FT sensor port to connect to via MAS client"))
-    {
-        yCError(FTC) << "Missing parameter: sensorRemote";
-        return false;
-    }
+        yarp::os::Property sensorOptions;
+        sensorOptions.fromString(rf.findGroup("SENSOR").toString());
 
-    yarp::os::Property sensorOptions;
-    sensorOptions.fromString(rf.findGroup("SENSOR").toString());
+        if (!sensorDevice.open(sensorOptions))
+        {
+            yCError(FTC) << "Failed to open sensor device";
+            return false;
+        }
 
-    if (!sensorDevice.open(sensorOptions))
-    {
-        yCError(FTC) << "Failed to open sensor device";
-        return false;
-    }
-
-    if (!sensorDevice.view(sensor))
-    {
-        yCError(FTC) << "Failed to view sensor interface";
-        return false;
-    }
+        if (!sensorDevice.view(sensor))
+        {
+            yCError(FTC) << "Failed to view sensor interface";
+            return false;
+        }
 
 #if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
-    std::size_t numSensors;
+        std::size_t numSensors;
 
-    if (!sensor->getNrOfSixAxisForceTorqueSensors(numSensors))
-    {
-        yCError(FTC) << "Failed to get number of sensors";
-        return false;
-    }
+        if (!sensor->getNrOfSixAxisForceTorqueSensors(numSensors))
+        {
+            yCError(FTC) << "Failed to get number of sensors";
+            return false;
+        }
 #else
-    auto numSensors = sensor->getNrOfSixAxisForceTorqueSensors();
+        auto numSensors = sensor->getNrOfSixAxisForceTorqueSensors();
 #endif
 
-    for (auto i = 0; i < numSensors; i++)
-    {
-        if (std::string temp; sensor->getSixAxisForceTorqueSensorName(i, temp) && temp == sensorName)
+        for (auto i = 0; i < numSensors; i++)
         {
-            sensorIndex = i;
-            break;
+            if (std::string temp; sensor->getSixAxisForceTorqueSensorName(i, temp) && temp == sensorName)
+            {
+                sensorIndex = i;
+                break;
+            }
+        }
+
+        if (sensorIndex == -1)
+        {
+            yCError(FTC) << "Failed to find sensor with name" << sensorName;
+            return false;
+        }
+
+        int retry = 0;
+
+        while (sensor->getSixAxisForceTorqueSensorStatus(sensorIndex) != yarp::dev::MAS_OK && retry++ < 10)
+        {
+            yCDebug(FTC) << "Waiting for sensor to be ready... retry" << retry;
+            yarp::os::SystemClock::delaySystem(0.1);
+        }
+
+        if (retry == 10)
+        {
+            yCError(FTC) << "Failed to get first read, max number of retries exceeded";
+            return false;
+        }
+
+        if (!readSensor(initialSensorOffset))
+        {
+            yCError(FTC) << "Failed to read sensor";
+            return false;
         }
     }
-
-    if (sensorIndex == -1)
+    else if (!enableImpedance)
     {
-        yCError(FTC) << "Failed to find sensor with name" << sensorName;
-        return false;
-    }
-
-    int retry = 0;
-
-    while (sensor->getSixAxisForceTorqueSensorStatus(sensorIndex) != yarp::dev::MAS_OK && retry++ < 10)
-    {
-        yCDebug(FTC) << "Waiting for sensor to be ready... retry" << retry;
-        yarp::os::SystemClock::delaySystem(0.1);
-    }
-
-    if (retry == 10)
-    {
-        yCError(FTC) << "Failed to get first read, max number of retries exceeded";
-        return false;
-    }
-
-    if (!readSensor(initialOffset))
-    {
-        yCError(FTC) << "Failed to read sensor";
+        yCError(FTC) << "Impedance control must be enabled or an external sensor be configured";
         return false;
     }
 
@@ -247,16 +233,10 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
         usingTool = false;
     }
 
-    // ----- cartesian device -----
+    // ----- Cartesian device -----
 
-    if (!dryRun || usingTool || enableImpedance)
+    if (rf.check("CARTESIAN"))
     {
-        if (!rf.check("cartesianRemote", "remote cartesian port to connect to"))
-        {
-            yCError(FTC) << "Missing parameter: cartesianRemote";
-            return false;
-        }
-
         yarp::os::Property cartesianOptions;
         cartesianOptions.fromString(rf.findGroup("CARTESIAN").toString());
 
@@ -272,34 +252,31 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
             return false;
         }
 
-        if (!dryRun)
+        ICartesianControl::config_map_t params;
+
+        if (!iCartesianControl->getParameters(params))
         {
-            ICartesianControl::config_map_t params;
-
-            if (!iCartesianControl->getParameters(params))
-            {
-                yCError(FTC) << "Unable to retrieve cartesian configuration parameters";
-                return false;
-            }
-
-            if (auto value = static_cast<yarp::conf::vocab32_t>(modeVocab);
-                params.find(ICartesianControl::Config::STREAMING_CMD) != params.end() &&
-                !iCartesianControl->setParameter(ICartesianControl::Config::STREAMING_CMD, value))
-            {
-                yCWarning(FTC) << "Unable to preset streaming command";
-                return false;
-            }
-
-            if (auto value = static_cast<yarp::conf::vocab32_t>(ICartesianSolver::Frame::TCP);
-                params.find(ICartesianControl::Config::FRAME) != params.end() &&
-                !iCartesianControl->setParameter(ICartesianControl::Config::FRAME, value))
-            {
-                yCWarning(FTC) << "Unable to set TCP frame";
-                return false;
-            }
+            yCError(FTC) << "Unable to retrieve cartesian configuration parameters";
+            return false;
         }
 
-        if (usingTool && !compensateTool(initialOffset))
+        if (auto value = static_cast<yarp::conf::vocab32_t>(modeVocab);
+            params.find(ICartesianControl::Config::STREAMING_CMD) != params.end() &&
+            !iCartesianControl->setParameter(ICartesianControl::Config::STREAMING_CMD, value))
+        {
+            yCWarning(FTC) << "Unable to preset streaming command";
+            return false;
+        }
+
+        if (auto value = static_cast<yarp::conf::vocab32_t>(ICartesianSolver::Frame::TCP);
+            params.find(ICartesianControl::Config::FRAME) != params.end() &&
+            !iCartesianControl->setParameter(ICartesianControl::Config::FRAME, value))
+        {
+            yCWarning(FTC) << "Unable to set TCP frame";
+            return false;
+        }
+
+        if (usingTool && !compensateTool(initialSensorOffset))
         {
             yCError(FTC) << "Failed to compensate tool";
             return false;
@@ -316,14 +293,28 @@ bool FtCompensation::configure(yarp::os::ResourceFinder & rf)
         initialPose = KdlVectorConverter::vectorToFrame(state.x);
         previousPose = initialPose;
     }
-    else if (dryRun)
+    else
     {
         yCInfo(FTC) << "Dry run mode enabled, robot will perform no motion";
     }
 
-    yarp::os::PeriodicThread::setPeriod(period);
+    if (sensorDevice.isValid())
+    {
+        yCInfo(FTC) << "Using linear gain:" << linGain;
+        yCInfo(FTC) << "Using rotational gain:" << rotGain;
+        yCInfo(FTC) << "Using force deadband [N]:" << forceDeadband;
+        yCInfo(FTC) << "Using torque deadband [Nm]:" << torqueDeadband;
+    }
 
-    return yarp::os::PeriodicThread::start();
+    if (enableImpedance)
+    {
+        yCInfo(FTC) << "Using linear stiffness [N/m]:" << linStiffness;
+        yCInfo(FTC) << "Using rotational stiffness [Nm/rad]:" << rotStiffness;
+        yCInfo(FTC) << "Using linear damping [Ns/m]:" << linDamping;
+        yCInfo(FTC) << "Using rotational damping [Nms/rad]:" << rotDamping;
+    }
+
+    return yarp::os::PeriodicThread::setPeriod(period) && yarp::os::PeriodicThread::start();
 }
 
 bool FtCompensation::readSensor(KDL::Wrench & wrench) const
@@ -376,8 +367,12 @@ bool FtCompensation::applyImpedance(KDL::Wrench & wrench)
     KDL::Twist displacement = KDL::diff(initialPose, currentPose);
     KDL::Twist twist = KDL::diff(previousPose, currentPose, yarp::os::PeriodicThread::getPeriod());
 
-    wrench.force -= displacement.vel * linStiffness + twist.vel * linDamping;
-    wrench.torque -= displacement.rot * rotStiffness + twist.rot * rotDamping;
+    KDL::Wrench impedanceWrench_0;
+    impedanceWrench_0.force = displacement.vel * linStiffness + twist.vel * linDamping;
+    impedanceWrench_0.torque = displacement.rot * rotStiffness + twist.rot * rotDamping;
+
+    // transform base frame impedance into TCP frame
+    wrench -= currentPose.M.Inverse() * impedanceWrench_0;
 
     previousPose = currentPose;
     return true;
@@ -387,13 +382,13 @@ void FtCompensation::run()
 {
     KDL::Wrench wrench;
 
-    if (!readSensor(wrench) || (usingTool && !compensateTool(wrench)))
+    if (sensorDevice.isValid() && (!readSensor(wrench) || (usingTool && !compensateTool(wrench))))
     {
         yarp::os::PeriodicThread::askToStop();
         return;
     }
 
-    wrench -= initialOffset;
+    wrench -= initialSensorOffset;
 
     auto forceNorm = wrench.force.Norm();
     auto torqueNorm = wrench.torque.Norm();
@@ -427,7 +422,7 @@ void FtCompensation::run()
     auto v = KdlVectorConverter::wrenchToVector(wrench);
     yCDebug(FTC) << v;
 
-    if (!dryRun)
+    if (cartesianDevice.isValid())
     {
         std::invoke(command, iCartesianControl, v);
     }
@@ -441,7 +436,14 @@ bool FtCompensation::updateModule()
 bool FtCompensation::interruptModule()
 {
     yarp::os::PeriodicThread::stop();
-    return dryRun || iCartesianControl->stopControl();
+
+    if (cartesianDevice.isValid())
+    {
+        std::invoke(command, iCartesianControl, std::vector(6, 0.0));
+        return iCartesianControl->stopControl();
+    }
+
+    return true;
 }
 
 double FtCompensation::getPeriod()

@@ -58,14 +58,13 @@ private:
     KDL::Rotation R_N_sensor;
     KDL::Vector toolCoM_N;
     KDL::Wrench toolWeight_0;
-    KDL::Wrench initialOffset;
+    KDL::Wrench initialSensorOffset;
     KDL::Frame initialPose;
     KDL::Frame previousPose;
 
     using cartesian_cmd = void (ICartesianControl::*)(const std::vector<double> &);
     cartesian_cmd command;
 
-    bool dryRun {false};
     bool usingTool {false};
     bool enableImpedance {false};
 
