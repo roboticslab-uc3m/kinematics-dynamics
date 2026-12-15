@@ -8,8 +8,6 @@
 #include <limits>
 #include <vector>
 
-#include <yarp/conf/version.h>
-
 #include <yarp/os/LogStream.h>
 #include <yarp/os/Vocab.h>
 
@@ -33,21 +31,13 @@ yarp::dev::ReturnValue BasicCartesianControl::getState(roboticslab::ICartesianCo
     if (!iEncoders->getEncoders(currentQ.data()))
     {
         yCErrorThreadThrottle(BCC, 1.0) << "getEncoders() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     if (!iCartesianSolver->forwardKinematics(currentQ, state.x))
     {
         yCError(BCC) << "forwardKinematics() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     state.mode = currentMode;
@@ -68,21 +58,13 @@ yarp::dev::ReturnValue BasicCartesianControl::solvePose(const std::vector<double
     if (!iEncoders->getEncoders(currentQ.data()))
     {
         yCError(BCC) << "getEncoders() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     if (!iCartesianSolver->inverseKinematics(xd, currentQ, q, referenceFrame))
     {
         yCError(BCC) << "inverseKinematics() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -95,11 +77,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveJoint(const std::vector<double
     if (!iPositionControl)
     {
         yCError(BCC) << "iPositionControl not available";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_not_implemented_by_device;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_not_implemented_by_device;
-#endif
     }
 
     std::vector<double> currentQ(numJoints), qd;
@@ -107,91 +85,41 @@ yarp::dev::ReturnValue BasicCartesianControl::moveJoint(const std::vector<double
     if (!iEncoders->getEncoders(currentQ.data()))
     {
         yCError(BCC) << "getEncoders() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     if (!iCartesianSolver->inverseKinematics(xd, currentQ, qd, referenceFrame))
     {
         yCError(BCC) << "inverseKinematics() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     if (std::vector<double> vmo(numJoints); computeIsocronousSpeeds(currentQ, qd, vmo))
     {
         vmoStored.resize(numJoints);
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         if (!iPositionControl->getTrajSpeeds(vmoStored.data()))
         {
             yCError(BCC) << "getTrajSpeeds() (for storing) failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+            return yarp::dev::ReturnValue_error_method_failed;
         }
 
         if (!iPositionControl->setTrajSpeeds(vmo.data()))
         {
             yCError(BCC) << "setTrajSpeeds() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
-        }
-#else
-        if (!iPositionControl->getRefSpeeds(vmoStored.data()))
-        {
-            yCError(BCC) << "getRefSpeeds() (for storing) failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+            return yarp::dev::ReturnValue_error_method_failed;
         }
 
-        if (!iPositionControl->setRefSpeeds(vmo.data()))
-        {
-            yCError(BCC) << "setRefSpeeds() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
-        }
-#endif
-
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         if (!setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION))
-#else
-        if (!setControlModes(VOCAB_CM_POSITION))
-#endif
         {
             yCError(BCC) << "Unable to set position mode";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+            return yarp::dev::ReturnValue_error_method_failed;
         }
 
         if (!iPositionControl->positionMove(qd.data()))
         {
             yCError(BCC) << "positionMove() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+            return yarp::dev::ReturnValue_error_method_failed;
         }
 
         trajectoryStartTime = getTimestamp();
@@ -218,11 +146,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveLinear(const std::vector<doubl
     if (!iEncoders->getEncoders(currentQ.data()))
     {
         yCError(BCC) << "getEncoders() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     std::vector<double> x_base_tcp;
@@ -230,11 +154,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveLinear(const std::vector<doubl
     if (!iCartesianSolver->forwardKinematics(currentQ, x_base_tcp))
     {
         yCError(BCC) << "forwardKinematics() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     std::vector<double> xd_obj;
@@ -244,11 +164,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveLinear(const std::vector<doubl
         if (!iCartesianSolver->changeOrigin(xd, x_base_tcp, xd_obj))
         {
             yCError(BCC) << "changeOrigin() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+            return yarp::dev::ReturnValue_error_method_failed;
         }
     }
     else
@@ -297,27 +213,14 @@ yarp::dev::ReturnValue BasicCartesianControl::moveLinear(const std::vector<doubl
     if (m_enableFailFast && !doFailFastChecks(currentQ))
     {
         yCError(BCC) << "Fail-fast checks failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
-    if (!setControlModes(m_usePosdMovel
-            ? yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION_DIRECT
-            : yarp::dev::SelectableControlModeEnum::VOCAB_CM_VELOCITY))
-#else
-    if (!setControlModes(m_usePosdMovel ? VOCAB_CM_POSITION_DIRECT : VOCAB_CM_VELOCITY))
-#endif
+    if (!setControlModes(m_usePosdMovel ? yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION_DIRECT
+                                        : yarp::dev::SelectableControlModeEnum::VOCAB_CM_VELOCITY))
     {
         yCError(BCC) << "Unable to set" << (m_usePosdMovel ? "position direct" : "velocity") << "control mode";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     trajectoryStartTime = getTimestamp();
@@ -337,11 +240,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveVelocity(const std::vector<dou
     if (!iVelocityControl)
     {
         yCError(BCC) << "iVelocityControl not available";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_not_implemented_by_device;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_not_implemented_by_device;
-#endif
     }
 
     std::vector<double> currentQ(numJoints);
@@ -349,11 +248,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveVelocity(const std::vector<dou
     if (!iEncoders->getEncoders(currentQ.data()))
     {
         yCError(BCC) << "getEncoders() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     std::vector<double> x_base_tcp;
@@ -361,11 +256,7 @@ yarp::dev::ReturnValue BasicCartesianControl::moveVelocity(const std::vector<dou
     if (!iCartesianSolver->forwardKinematics(currentQ, x_base_tcp))
     {
         yCError(BCC) << "forwardKinematics() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     trajectories.clear();
@@ -395,18 +286,10 @@ yarp::dev::ReturnValue BasicCartesianControl::moveVelocity(const std::vector<dou
         trajectories.emplace_back(new KDL::Trajectory_Segment(path, profile));
     }
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_VELOCITY))
-#else
-    if (!setControlModes(VOCAB_CM_VELOCITY))
-#endif
     {
         yCError(BCC) << "Unable to set velocity mode";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     //-- Set state, enable CMC thread and wait for movement to be done
@@ -426,25 +309,13 @@ yarp::dev::ReturnValue BasicCartesianControl::gravityCompensation()
     if (!iTorqueControl)
     {
         yCError(BCC) << "iTorqueControl not available";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_not_implemented_by_device;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_not_implemented_by_device;
-#endif
     }
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_TORQUE))
-#else
-    if (!setControlModes(VOCAB_CM_TORQUE))
-#endif
     {
         yCError(BCC) << "Unable to set torque mode";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     setCurrentMode(Mode::GCMP);
@@ -459,21 +330,13 @@ yarp::dev::ReturnValue BasicCartesianControl::forceControl(const std::vector<dou
     if (!iTorqueControl)
     {
         yCError(BCC) << "iTorqueControl not available";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_not_implemented_by_device;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_not_implemented_by_device;
-#endif
     }
 
     if (referenceFrame == ICartesianSolver::Frame::TCP)
     {
         yCWarning(BCC) << "TCP frame not supported yet in forc command";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     this->fd.clear();
@@ -482,18 +345,10 @@ yarp::dev::ReturnValue BasicCartesianControl::forceControl(const std::vector<dou
     // the end-effector, while the controller's contract interprets it as a force exerted by us
     std::transform(fd.cbegin(), fd.cend(), std::back_inserter(this->fd), std::negate<>());
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_TORQUE))
-#else
-    if (!setControlModes(VOCAB_CM_TORQUE))
-#endif
     {
         yCError(BCC) << "Unable to set torque mode";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     setCurrentMode(Mode::FORCE);
@@ -508,11 +363,7 @@ yarp::dev::ReturnValue BasicCartesianControl::stopControl()
     setCurrentMode(Mode::NONE);
 
     // first switch control so that manipulators don't fall due to e.g. gravity
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION))
-#else
-    if (!setControlModes(VOCAB_CM_POSITION))
-#endif
     {
         yCWarning(BCC) << "setControlModes(VOCAB_CM_POSITION) failed";
     }
@@ -535,21 +386,13 @@ yarp::dev::ReturnValue BasicCartesianControl::changeTool(const std::vector<doubl
     if (!iCartesianSolver->restoreOriginalChain())
     {
         yCError(BCC) << "restoreOriginalChain() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     if (!iCartesianSolver->appendLink(x))
     {
         yCError(BCC) << "appendLink() failed";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -560,11 +403,7 @@ yarp::dev::ReturnValue BasicCartesianControl::changeTool(const std::vector<doubl
 yarp::dev::ReturnValue BasicCartesianControl::actuateTool(Actuator command)
 {
     yCError(BCC) << "act() not implemented";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
     return yarp::dev::ReturnValue_error_not_implemented_by_device;
-#else
-    return yarp::dev::ReturnValue::return_code::return_value_error_not_implemented_by_device;
-#endif
 }
 
 // -----------------------------------------------------------------------------
@@ -579,11 +418,7 @@ void BasicCartesianControl::pose(const std::vector<double> & x)
 
     if (currentMode != Mode::NONE ||
         streamingCommand != Streaming::POSE ||
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         !checkControlModes(yarp::dev::ControlModeEnum::VOCAB_CM_POSITION_DIRECT))
-#else
-        !checkControlModes(VOCAB_CM_POSITION_DIRECT))
-#endif
     {
         yCError(BCC) << "Streaming command not preset";
         return;
@@ -635,11 +470,7 @@ void BasicCartesianControl::twist(const std::vector<double> & xdot)
 
     if (currentMode != Mode::NONE ||
         streamingCommand != Streaming::TWIST ||
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         !checkControlModes(yarp::dev::ControlModeEnum::VOCAB_CM_VELOCITY))
-#else
-        !checkControlModes(VOCAB_CM_VELOCITY))
-#endif
     {
         yCError(BCC) << "Streaming command not preset";
         return;
@@ -687,11 +518,7 @@ void BasicCartesianControl::wrench(const std::vector<double> & w)
 
     if (currentMode != Mode::NONE ||
         streamingCommand != Streaming::WRENCH ||
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         !checkControlModes(yarp::dev::ControlModeEnum::VOCAB_CM_TORQUE))
-#else
-        !checkControlModes(VOCAB_CM_TORQUE))
-#endif
     {
         yCError(BCC) << "Streaming command not preset";
         return;
@@ -754,11 +581,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
         if (currentMode != Mode::NONE)
         {
             yCError(BCC) << "Unable to set config parameter while controlling";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
             return yarp::dev::ReturnValue_error_method_failed;
-#else
-            return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
         }
 
         switch (vocab)
@@ -767,11 +590,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
             if (std::get<double>(value) < 0.0)
             {
                 yCError(BCC) << "Controller gain cannot be negative";
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
                 return yarp::dev::ReturnValue_error_input_out_of_bounds;
-#else
-                return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
             }
             m_controllerGain = std::get<double>(value);
             break;
@@ -779,11 +598,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
             if (std::get<double>(value) < 0.0)
             {
                 yCError(BCC) << "Trajectory duration cannot be negative";
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
                 return yarp::dev::ReturnValue_error_input_out_of_bounds;
-#else
-                return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
             }
             else if ((m_trajectoryDuration == 0.0) ^ (std::get<double>(value) == 0.0))
             {
@@ -802,11 +617,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
             if (std::get<double>(value) <= 0.0)
             {
                 yCError(BCC) << "Trajectory reference speed cannot be negative nor zero";
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
                 return yarp::dev::ReturnValue_error_input_out_of_bounds;
-#else
-                return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
             }
             m_trajectoryRefSpeed = std::get<double>(value);
             break;
@@ -814,11 +625,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
             if (std::get<double>(value) <= 0.0)
             {
                 yCError(BCC) << "Trajectory reference acceleration cannot be negative nor zero";
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
                 return yarp::dev::ReturnValue_error_input_out_of_bounds;
-#else
-                return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
             }
             m_trajectoryRefAccel = std::get<double>(value);
             break;
@@ -826,11 +633,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
             if (!yarp::os::PeriodicThread::setPeriod(std::get<double>(value)))
             {
                 yCError(BCC) << "Cannot set new CMC period";
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
                 return yarp::dev::ReturnValue_error_input_out_of_bounds;
-#else
-                return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
             }
             m_cmcPeriodMs = std::get<double>(value) * 1000.0;
             break;
@@ -839,11 +642,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
                 std::get<yarp::conf::vocab32_t>(value) != static_cast<yarp::conf::vocab32_t>(ICartesianSolver::Frame::TCP))
             {
                 yCError(BCC) << "Unrecognized or unsupported reference frame vocab";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+                return yarp::dev::ReturnValue_error_method_failed;
             }
             referenceFrame = static_cast<ICartesianSolver::Frame>(std::get<yarp::conf::vocab32_t>(value));
             break;
@@ -851,22 +650,14 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
             if (!presetStreamingCommand(static_cast<Streaming>(std::get<yarp::conf::vocab32_t>(value))))
             {
                 yCError(BCC) << "Unable to preset streaming command";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+                return yarp::dev::ReturnValue_error_method_failed;
             }
             streamingCommand = static_cast<Streaming>(std::get<yarp::conf::vocab32_t>(value));
             break;
         default:
             yCError(BCC) << "Unrecognized or unsupported config parameter key:"
                          << yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(vocab));
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-        return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+            return yarp::dev::ReturnValue_error_method_failed;
         }
 
         return yarp::dev::ReturnValue_ok;
@@ -874,11 +665,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameter(Config vocab, config_
     catch (const std::bad_variant_access & e)
     {
         yCError(BCC) << "Bad variant access:" << e.what();
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -914,11 +701,7 @@ yarp::dev::ReturnValue BasicCartesianControl::getParameter(Config vocab, config_
     default:
         yCError(BCC) << "Unrecognized or unsupported config parameter key:"
                      << yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(vocab));
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -931,11 +714,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameters(const config_map_t &
     if (currentMode != Mode::NONE)
     {
         yCError(BCC) << "Unable to set config parameters while controlling";
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
         return yarp::dev::ReturnValue_error_method_failed;
-#else
-        return yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
     }
 
     bool ok = true;
@@ -945,12 +724,7 @@ yarp::dev::ReturnValue BasicCartesianControl::setParameters(const config_map_t &
         ok &= setParameter(vocab, value);
     }
 
-    return ok ? yarp::dev::ReturnValue_ok
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
-              : yarp::dev::ReturnValue_error_method_failed;
-#else
-              : yarp::dev::ReturnValue::return_code::return_value_error_method_failed;
-#endif
+    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
 }
 
 // -----------------------------------------------------------------------------

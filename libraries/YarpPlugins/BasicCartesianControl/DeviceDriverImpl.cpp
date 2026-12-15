@@ -2,8 +2,6 @@
 
 #include "BasicCartesianControl.hpp"
 
-#include <yarp/conf/version.h>
-
 #include <yarp/os/LogStream.h>
 
 #include "LogComponent.hpp"
@@ -137,20 +135,12 @@ bool BasicCartesianControl::open(yarp::os::Searchable& config)
         return false;
     }
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     iEncoders->getAxes(numJoints);
-#else
-    iEncoders->getAxes(&numJoints);
-#endif
     yCInfo(BCC) << "Number of robot joints:" << numJoints;
 
     qRefSpeeds.resize(numJoints);
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (iPositionControl && !iPositionControl->getTrajSpeeds(qRefSpeeds.data()))
-#else
-    if (iPositionControl && !iPositionControl->getRefSpeeds(qRefSpeeds.data()))
-#endif
     {
         yCWarning(BCC) << "Could not retrieve reference speeds";
     }
@@ -182,11 +172,7 @@ bool BasicCartesianControl::open(yarp::os::Searchable& config)
         {
             double _qMin, _qMax;
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
             if (!iControlLimits->getPosLimits(joint, &_qMin, &_qMax))
-#else
-            if (!iControlLimits->getLimits(joint, &_qMin, &_qMax))
-#endif
             {
                 yCError(BCC) << "Unable to retrieve position limits for joint" << joint;
                 return false;

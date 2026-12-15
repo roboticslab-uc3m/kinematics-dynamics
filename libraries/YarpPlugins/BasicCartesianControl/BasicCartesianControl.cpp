@@ -6,8 +6,6 @@
 
 #include <algorithm>
 
-#include <yarp/conf/version.h>
-
 #include <yarp/os/Bottle.h>
 #include <yarp/os/LogStream.h>
 #include <yarp/os/Time.h>
@@ -185,23 +183,11 @@ bool BasicCartesianControl::doFailFastChecks(const std::vector<double> & initial
 
 // -----------------------------------------------------------------------------
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
 bool BasicCartesianControl::checkControlModes(yarp::dev::ControlModeEnum mode)
-#else
-bool BasicCartesianControl::checkControlModes(int mode)
-#endif
 {
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     std::vector<yarp::dev::ControlModeEnum> modes(numJoints);
-#else
-    std::vector<int> modes(numJoints);
-#endif
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!iControlMode->getControlModes(modes))
-#else
-    if (!iControlMode->getControlModes(modes.data()))
-#endif
     {
         yCWarning(BCC) << "getControlModes() failed";
         return false;
@@ -212,23 +198,11 @@ bool BasicCartesianControl::checkControlModes(int mode)
 
 // -----------------------------------------------------------------------------
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
 bool BasicCartesianControl::setControlModes(yarp::dev::SelectableControlModeEnum mode)
-#else
-bool BasicCartesianControl::setControlModes(int mode)
-#endif
 {
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     std::vector<yarp::dev::ControlModeEnum> modes(numJoints);
-#else
-    std::vector<int> modes(numJoints);
-#endif
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!iControlMode->getControlModes(modes))
-#else
-    if (!iControlMode->getControlModes(modes.data()))
-#endif
     {
         yCWarning(BCC) << "getControlModes() failed";
         return false;
@@ -246,13 +220,7 @@ bool BasicCartesianControl::setControlModes(int mode)
 
     if (!jointIds.empty())
     {
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         if (!iControlMode->setControlModes(jointIds, std::vector(jointIds.size(), mode)))
-#else
-        modes.assign(jointIds.size(), mode);
-
-        if (!iControlMode->setControlModes(jointIds.size(), jointIds.data(), modes.data()))
-#endif
         {
             yCWarning(BCC) << "setControlModes() failed for mode:" << yarp::os::Vocab32::decode(static_cast<int>(mode));
             return false;
@@ -265,11 +233,7 @@ bool BasicCartesianControl::setControlModes(int mode)
     {
         yarp::os::Time::delay(0.1);
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         if (checkControlModes(static_cast<yarp::dev::ControlModeEnum>(mode)))
-#else
-        if (checkControlModes(mode))
-#endif
         {
             return true;
         }
@@ -289,23 +253,11 @@ bool BasicCartesianControl::presetStreamingCommand(Streaming command)
     switch (command)
     {
     case Streaming::POSE:
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         return setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION_DIRECT);
-#else
-        return setControlModes(VOCAB_CM_POSITION_DIRECT);
-#endif
     case Streaming::TWIST:
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         return setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_VELOCITY);
-#else
-        return setControlModes(VOCAB_CM_VELOCITY);
-#endif
     case Streaming::WRENCH:
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         return setControlModes(yarp::dev::SelectableControlModeEnum::VOCAB_CM_TORQUE);
-#else
-        return setControlModes(VOCAB_CM_TORQUE);
-#endif
     default:
         yCError(BCC) << "Unrecognized or unsupported streaming command vocab:"
                      << yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(command));

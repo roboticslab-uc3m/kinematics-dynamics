@@ -24,15 +24,13 @@ make -j$(nproc)
  * What mostly changes is the library command line invocation. We also change the server port name. The following is an example for the simulated robot's right arm.
 \verbatim
 [on terminal 2] teoSim
-[on terminal 3] yarpdev --device BasicCartesianControl --name /teoSim/leftArm/CartesianControl --kinematics teo-fixedTrunk-leftArm-fetch.ini --robot remote_controlboard --local /BasicCartesianControl/teoSim/leftArm --remote /teoSim/leftArm --angleRepr axisAngle
+[on terminal 3] yarpdev --device BasicCartesianControl --name /teoSim/leftArm/CartesianControl --kinematics teo-fixedTrunk-leftArm-fetch.ini --robot controlBoard_nwc_yarp --local /BasicCartesianControl/teoSim/leftArm --remote /teoSim/leftArm --angleRepr axisAngle
 [on terminal 4] ./exampleScrewTheoryTrajectory
 \endverbatim
  */
 
 #include <memory>
 #include <vector>
-
-#include <yarp/conf/version.h>
 
 #include <yarp/os/Bottle.h>
 #include <yarp/os/LogStream.h>
@@ -110,7 +108,7 @@ int main(int argc, char *argv[])
     int periodMs = rf.check("periodMs", yarp::os::Value(DEFAULT_PERIOD_MS), "command send period (ms)").asInt32();
 
     yarp::os::Property jointDeviceOptions {
-        {"device", yarp::os::Value("remote_controlboard")},
+        {"device", yarp::os::Value("controlBoard_nwc_yarp")},
         {"remote", yarp::os::Value(remote)},
         {"local", yarp::os::Value("/screwTheoryTrajectoryExample" + remote)}
     };
@@ -135,17 +133,9 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     std::size_t axes;
-#else
-    int axes;
-#endif
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     if (!iEncoders->getAxes(axes))
-#else
-    if (!iEncoders->getAxes(&axes))
-#endif
     {
         yError() << "getAxes() failed";
         return 1;
@@ -191,11 +181,7 @@ int main(int argc, char *argv[])
 
     for (int i = 0; i < axes; i++)
     {
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
         if (!iControlLimits->getPosLimits(i, &qMin(i), &qMax(i)))
-#else
-        if (!iControlLimits->getLimits(i, &qMin(i), &qMax(i)))
-#endif
         {
             yError() << "Unable to retrieve limits for joint" << i;
             return 1;
@@ -213,13 +199,9 @@ int main(int argc, char *argv[])
     KDL::VelocityProfile_Trap profile(trajMaxVel, 0.2);
     KDL::Trajectory_Segment trajectory(&path, &profile, trajDuration, false);
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     const auto mode = yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION_DIRECT;
 
     if (std::vector modes(axes, mode); !iControlMode->setControlModes(modes))
-#else
-    if (std::vector<int> modes(axes, VOCAB_CM_POSITION_DIRECT); !iControlMode->setControlModes(modes.data()))
-#endif
     {
         yError() << "Unable to change mode";
         return 1;
