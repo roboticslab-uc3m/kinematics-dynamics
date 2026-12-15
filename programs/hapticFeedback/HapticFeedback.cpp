@@ -13,18 +13,14 @@
 
 using namespace roboticslab;
 
-constexpr auto DEFAULT_LOCAL_PORT_PREFIX = "/hapticFeedback";
 constexpr auto DEFAULT_PERIOD = 0.01;
-constexpr auto DEFAULT_CARTESIAN_DEVICE = "CartesianControlClient";
-constexpr auto DEFAULT_SCALING = 0.001;
+constexpr auto DEFAULT_SCALING = 1.0;
 constexpr auto DEFAULT_THRESHOLD_LOW = 0.01;
 constexpr auto DEFAULT_THRESHOLD_HIGH = 0.1;
 
 bool HapticFeedback::configure(yarp::os::ResourceFinder & rf)
 {
     yCDebug(HF) << "Config:" << rf.toString();
-
-    auto local = rf.check("local", yarp::os::Value(DEFAULT_LOCAL_PORT_PREFIX), "local port prefix").asString();
 
     period = rf.check("period", yarp::os::Value(DEFAULT_PERIOD), "module period in seconds").asFloat64();
 
@@ -64,13 +60,9 @@ bool HapticFeedback::configure(yarp::os::ResourceFinder & rf)
         return false;
     }
 
-    const auto & v = rf.find("deviceFrameRPY");
-
-    if (!v.isNull())
+    if (const auto & v = rf.find("deviceFrameRPY"); !v.isNull())
     {
-        const auto * deviceFrameRPY = v.asList();
-
-        if (!deviceFrameRPY->isNull() && deviceFrameRPY->size() == 3)
+        if (const auto * deviceFrameRPY = v.asList(); !deviceFrameRPY->isNull() && deviceFrameRPY->size() == 3)
         {
             auto roll = deviceFrameRPY->get(0).asFloat64() * KDL::deg2rad;
             auto pitch = deviceFrameRPY->get(1).asFloat64() * KDL::deg2rad;
@@ -88,39 +80,16 @@ bool HapticFeedback::configure(yarp::os::ResourceFinder & rf)
         }
     }
 
+    if (rf.check("SENSOR"))
     {
-        auto remoteSensor = rf.check("remoteSensor", yarp::os::Value(""), "remote sensor port prefix").asString();
+        yarp::dev::Drivers::factory().add(new yarp::dev::DriverCreatorOf<FakeSensor>("FakeSensor", "", "FakeSensor"));
 
         yarp::os::Property options;
+        options.fromString(rf.findGroup("SENSOR").toString());
 
-        if (!remoteSensor.empty())
+        if (!sensorClientDevice.open(options) || !sensorClientDevice.view(iSensor))
         {
-            yCInfo(HF) << "Using remote sensor";
-
-            options = {
-                {"device", yarp::os::Value("multipleanalogsensorsclient")},
-                {"local", yarp::os::Value(local + "/sensor")},
-                {"remote", yarp::os::Value(remoteSensor)}
-            };
-        }
-        else
-        {
-            yCInfo(HF) << "Using fake sensor";
-            yarp::dev::Drivers::factory().add(new yarp::dev::DriverCreatorOf<FakeSensor>("FakeSensor", "", "FakeSensor"));
-            options.fromString(rf.toString());
-            options.put("device", "FakeSensor");
-            options.put("remote", rf.check("remoteCartesianRobot"));
-        }
-
-        if (!sensorClientDevice.open(options))
-        {
-            yCError(HF) << "Failed to open sensor client device";
-            return false;
-        }
-
-        if (!sensorClientDevice.view(iSensor))
-        {
-            yCError(HF) << "Failed to view ISixAxisForceTorqueSensors interface";
+            yCError(HF) << "Failed to open and view sensor client device";
             return false;
         }
 
@@ -142,33 +111,20 @@ bool HapticFeedback::configure(yarp::os::ResourceFinder & rf)
             return false;
         }
     }
-
+    else
     {
-        auto remoteCartesian = rf.check("remoteCartesianDevice", yarp::os::Value(""), "remote cartesian port prefix").asString();
+        yCError(HF) << "SENSOR group not specified in the configuration";
+        return false;
+    }
 
-        if (remoteCartesian.empty())
+    if (rf.check("CARTESIAN"))
+    {
+        yarp::os::Property options;
+        options.fromString(rf.findGroup("CARTESIAN").toString());
+
+        if (!cartesianClientDevice.open(options) || !cartesianClientDevice.view(iCartesianControl))
         {
-            yCError(HF) << "Remote cartesian port prefix not specified";
-            return false;
-        }
-
-        auto cartesianDevice = rf.check("cartesianDevice", yarp::os::Value(DEFAULT_CARTESIAN_DEVICE), "cartesian device name").asString();
-
-        yarp::os::Property options {
-            {"device", yarp::os::Value(cartesianDevice)},
-            {"local", yarp::os::Value(local + "/cartesian")},
-            {"remote", yarp::os::Value(remoteCartesian)}
-        };
-
-        if (!cartesianClientDevice.open(options))
-        {
-            yCError(HF) << "Failed to open cartesian client device";
-            return false;
-        }
-
-        if (!cartesianClientDevice.view(iCartesianControl))
-        {
-            yCError(HF) << "Failed to view ICartesianControl interface";
+            yCError(HF) << "Failed to open and view cartesian client device";
             return false;
         }
 
@@ -201,6 +157,11 @@ bool HapticFeedback::configure(yarp::os::ResourceFinder & rf)
                 return false;
             }
         }
+    }
+    else
+    {
+        yCError(HF) << "CARTESIAN group not specified in the configuration";
+        return false;
     }
 
     return true;
