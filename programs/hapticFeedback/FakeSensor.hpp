@@ -31,7 +31,7 @@ public:
     bool close() override;
 
     //  --------- ISixAxisForceTorqueSensors Declarations. Implementation in ISixAxisForceTorqueSensorsImpl.cpp ---------
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
     yarp::dev::ReturnValue getNrOfSixAxisForceTorqueSensors(std::size_t & num) const override;
     yarp::dev::MAS_status getSixAxisForceTorqueSensorStatus(std::size_t sens_index) const override;
     yarp::dev::ReturnValue getSixAxisForceTorqueSensorName(std::size_t sens_index, std::string & name) const override;

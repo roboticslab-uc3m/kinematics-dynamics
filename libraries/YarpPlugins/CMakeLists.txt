@@ -19,11 +19,8 @@ install(TARGETS KinematicsDynamicsInterfaces
 # Create alias target.
 add_library(ROBOTICSLAB::KinematicsDynamicsInterfaces ALIAS KinematicsDynamicsInterfaces)
 
-# FIXME: workaround for YARP 3.12+.
-set(ALLOW_DEVICE_PARAM_PARSER_GENERATION_DEFAULT_VALUE ON)
-
-option(ALLOW_DEVICE_PARAM_PARSER_GENERATION "Allow YARP to (re)build device param parsers"
-       ${ALLOW_DEVICE_PARAM_PARSER_GENERATION_DEFAULT_VALUE})
+# FIXME: workaround to overcome upstream breaking changes.
+set(ALLOW_DEVICE_PARAM_PARSER_GENERATION ON CACHE BOOL "Allow YARP to (re)build device param parsers")
 
 # Create devices.
 add_subdirectory(AsibotSolver)

@@ -9,8 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include <yarp/conf/version.h>
-
 #include <yarp/os/PeriodicThread.h>
 
 #include <yarp/dev/DeviceDriver.h>
@@ -73,7 +71,7 @@ Response: [ok]
 
 What moslty changes is the library command line invocation. We also change the server port name. The following is an example for the simulated robot's right arm.
 \verbatim
-[on terminal 2] yarpdev --device BasicCartesianControl --name /teoSim/rightArm/CartesianControl --from /usr/local/share/teo-configuration-files/contexts/kinematics/rightArmKinematics.ini --angleRepr axisAngle --robot remote_controlboard --local /BasicCartesianControl/teoSim/rightArm --remote /teoSim/rightArm
+[on terminal 2] yarpdev --device BasicCartesianControl --name /teoSim/rightArm/CartesianControl --from /usr/local/share/teo-configuration-files/contexts/kinematics/rightArmKinematics.ini --angleRepr axisAngle --robot controlBoard_nwc_yarp --local /BasicCartesianControl/teoSim/rightArm --remote /teoSim/rightArm
 [on terminal 3] yarp rpc /teoSim/rightArm/CartesianControl/rpc_transform:s
 \endverbatim
 
@@ -82,7 +80,7 @@ What moslty changes is the library command line invocation. We also change the s
 
 What moslty changes is the library command line invocation. We also change the server port name. The following is an example for the robot's right arm.
 \verbatim
-[on terminal 2] yarpdev --device BasicCartesianControl --name /teo/rightArm/CartesianControl  --from /usr/local/share/teo-configuration-files/contexts/kinematics/rightArmKinematics.ini --angleRepr axisAngle --robot remote_controlboard --local /BasicCartesianControl/teo/rightArm --remote /teo/rightArm
+[on terminal 2] yarpdev --device BasicCartesianControl --name /teo/rightArm/CartesianControl  --from /usr/local/share/teo-configuration-files/contexts/kinematics/rightArmKinematics.ini --angleRepr axisAngle --robot controlBoard_nwc_yarp --local /BasicCartesianControl/teo/rightArm --remote /teo/rightArm
 [on terminal 3] yarp rpc /teo/rightArm/CartesianControl/rpc:s
 \endverbatim
 On the real robot, you can even activate Gravity Compensation (warning: dangerous if kinematic/dynamic model has not been reviewed!).
@@ -169,13 +167,8 @@ private:
     bool checkJointLimits(const std::vector<double> & q, const std::vector<double> & qdot);
     bool checkJointVelocities(const std::vector<double> & qdot);
     bool doFailFastChecks(const std::vector<double> & initialQ);
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     bool checkControlModes(yarp::dev::ControlModeEnum mode);
     bool setControlModes(yarp::dev::SelectableControlModeEnum mode);
-#else
-    bool checkControlModes(int mode);
-    bool setControlModes(int mode);
-#endif
     bool presetStreamingCommand(roboticslab::ICartesianControl::Streaming command);
     bool computeIsocronousSpeeds(const std::vector<double> & q, const std::vector<double> & qd, std::vector<double> & qdot);
 
@@ -200,11 +193,7 @@ private:
 
     roboticslab::ICartesianSolver::Frame referenceFrame;
 
-#if YARP_VERSION_COMPARE(>=, 4,0,0)
     std::size_t numJoints {0};
-#else
-    int numJoints {0};
-#endif
     std::atomic<roboticslab::ICartesianControl::Mode> currentMode {roboticslab::ICartesianControl::Mode::NONE};
     roboticslab::ICartesianControl::Streaming streamingCommand {roboticslab::ICartesianControl::Streaming::NOT_SET};
 

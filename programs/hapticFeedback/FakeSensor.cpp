@@ -11,7 +11,7 @@
 #include "KdlVectorConverter.hpp"
 #include "LogComponent.hpp"
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
 #define CHECK_SENSOR(idx, out) do { std::size_t n; auto ret = getNrOfSixAxisForceTorqueSensors(n); if (!ret || (idx) < 0 || (idx) > n - 1) return out; } while (0)
 #else
 #define CHECK_SENSOR(idx, ret) do { int n = getNrOfSixAxisForceTorqueSensors(); if ((idx) < 0 || (idx) > n - 1) return ret; } while (0)
@@ -103,7 +103,7 @@ bool FakeSensor::close()
 
 // -----------------------------------------------------------------------------
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
 yarp::dev::ReturnValue FakeSensor::getNrOfSixAxisForceTorqueSensors(std::size_t & num) const
 {
     num = 1;
@@ -126,19 +126,19 @@ yarp::dev::MAS_status FakeSensor::getSixAxisForceTorqueSensorStatus(std::size_t 
 
 // -----------------------------------------------------------------------------
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
 yarp::dev::ReturnValue FakeSensor::getSixAxisForceTorqueSensorName(std::size_t sens_index, std::string & name) const
 #else
 bool FakeSensor::getSixAxisForceTorqueSensorName(std::size_t sens_index, std::string & name) const
 #endif
 {
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
     CHECK_SENSOR(sens_index, yarp::dev::ReturnValue_error_input_out_of_bounds);
 #else
     CHECK_SENSOR(sens_index, false);
 #endif
     name = "fake";
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
     return yarp::dev::ReturnValue_ok;
 #else
     return true;
@@ -147,7 +147,7 @@ bool FakeSensor::getSixAxisForceTorqueSensorName(std::size_t sens_index, std::st
 
 // -----------------------------------------------------------------------------
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
 yarp::dev::ReturnValue FakeSensor::getSixAxisForceTorqueSensorFrameName(std::size_t sens_index, std::string & name) const
 #else
 bool FakeSensor::getSixAxisForceTorqueSensorFrameName(std::size_t sens_index, std::string & name) const
@@ -158,13 +158,13 @@ bool FakeSensor::getSixAxisForceTorqueSensorFrameName(std::size_t sens_index, st
 
 // -----------------------------------------------------------------------------
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
 yarp::dev::ReturnValue FakeSensor::getSixAxisForceTorqueSensorMeasure(std::size_t sens_index, yarp::sig::Vector & out, double & timestamp) const
 #else
 bool FakeSensor::getSixAxisForceTorqueSensorMeasure(std::size_t sens_index, yarp::sig::Vector & out, double & timestamp) const
 #endif
 {
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
     CHECK_SENSOR(sens_index, yarp::dev::ReturnValue_error_input_out_of_bounds);
 #else
     CHECK_SENSOR(sens_index, false);
@@ -175,7 +175,7 @@ bool FakeSensor::getSixAxisForceTorqueSensorMeasure(std::size_t sens_index, yarp
     if (!iCartesianControl->getState(state))
     {
         yCError(FS) << "Failed to get Cartesian control state";
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
         return yarp::dev::ReturnValue_error_method_failed;
 #else
         return false;
@@ -199,7 +199,7 @@ bool FakeSensor::getSixAxisForceTorqueSensorMeasure(std::size_t sens_index, yarp
 
     timestamp = yarp::os::SystemClock::nowSystem();
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
     return yarp::dev::ReturnValue_ok;
 #else
     return true;

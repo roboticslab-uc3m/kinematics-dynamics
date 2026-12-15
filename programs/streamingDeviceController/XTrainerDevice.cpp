@@ -2,8 +2,6 @@
 
 #include <algorithm> // std::all_of, std::clamp, std::copy
 
-#include <yarp/conf/version.h>
-
 #include <yarp/os/LogStream.h>
 #include <yarp/os/SystemClock.h>
 
@@ -53,21 +51,13 @@ bool XTrainerDevice::acquireInterfaces()
         return false;
     }
 
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
     if (std::size_t axisCount; !iJoypadController->getAxisCount(axisCount) || axisCount != 7)
-#else
-    if (unsigned int axisCount; !iJoypadController->getAxisCount(axisCount) || axisCount != 7)
-#endif
     {
         yCWarning(SDC) << "Unable to query number of axes or wrong value";
         return false;
     }
 
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
     if (std::size_t buttonCount; !iJoypadController->getButtonCount(buttonCount) || buttonCount != 2)
-#else
-    if (unsigned int buttonCount; !iJoypadController->getButtonCount(buttonCount) || buttonCount != 2)
-#endif
     {
         yCWarning(SDC) << "Unable to query number of buttons or wrong value";
         return false;
@@ -175,28 +165,13 @@ bool XTrainerDevice::initialize(const ICartesianControl::config_map_t & params)
 
 bool XTrainerDevice::acquireData()
 {
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
     if (!iJoypadController->getAllAxes(data))
     {
         yCWarning(SDC) << "Unable to acquire data from IJoypadController axes";
         return false;
     }
-#else
-    for (int i = 0; i < data.size(); i++)
-    {
-        if (!iJoypadController->getAxis(i, data[i]))
-        {
-            yCWarning(SDC) << "Unable to acquire data from IJoypadController axis" << i;
-            return false;
-        }
-    }
-#endif
 
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
     double button1, button2;
-#else
-    float button1, button2;
-#endif
 
     if (!iJoypadController->getButton(0, button1) || !iJoypadController->getButton(1, button2))
     {

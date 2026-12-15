@@ -93,7 +93,7 @@ bool HapticFeedback::configure(yarp::os::ResourceFinder & rf)
             return false;
         }
 
-#if YARP_VERSION_COMPARE(>=, 4, 1, 0) || defined(YARP_NEXT)
+#if YARP_VERSION_COMPARE(>=, 4, 1, 0)
         std::size_t numSensors;
 
         if (!iSensor->getNrOfSixAxisForceTorqueSensors(numSensors))
